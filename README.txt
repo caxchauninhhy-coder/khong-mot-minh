@@ -1,9 +1,12 @@
 KHÔNG MỘT MÌNH – BẢN ONLINE TÍCH HỢP API
-Phiên bản: 2.2.10 Online
+Phiên bản: 2.2.11 Online
 Nền tảng: GitHub Pages (giao diện) + Google Apps Script API + Google Sheets
 API: https://script.google.com/macros/s/AKfycbw08XhdXWo9Un4VY-nvzBk4esCRX7o7OEOcCHl98gVoCED7z7pr1VLJVmER-Cauw3cRvA/exec
 
-1. NỘI DUNG PHIÊN BẢN 2.2.10
+1. NỘI DUNG PHIÊN BẢN 2.2.11
+- Sửa thứ tự lớp hiển thị trên điện thoại: nhân vật/quái vật không còn che khung câu hỏi và đáp án.
+- Tối ưu màn hình bắt đầu ở chế độ điện thoại nằm ngang để nội dung vừa khung, không cần cuộn.
+- Giữ cỡ chữ và vùng chạm đủ lớn; giữ nguyên API, ngân hàng 120 câu, nhân vật, hình ảnh, âm thanh và luật chơi.
 - Căn giữa nội dung hai ghi chú Chơi tự do/Dự thi chính thức ở màn hình đăng nhập.
 - Căn giữa thông báo chế độ chơi tự do ở màn hình kết quả.
 - Tăng kích thước khung câu hỏi, cỡ chữ câu hỏi và 4 phương án; tăng chiều cao vùng bấm trên điện thoại.
