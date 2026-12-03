@@ -1,0 +1,47 @@
+KHÔNG MỘT MÌNH – BẢN ONLINE v2.2.14
+GÓI HOÀN CHỈNH ĐỂ ĐƯA LÊN GITHUB PAGES
+
+1. CẤU TRÚC GÓI
+- index.html
+- assets/audio/...
+- LICENSES/...
+- README.txt
+- README_OFFLINE_ORIGINAL.txt (tài liệu lưu trữ của bản offline trước)
+- HUONG_DAN_CAP_NHAT_GITHUB.txt
+
+2. CÁCH ĐƯA LÊN REPOSITORY HIỆN CÓ
+Repository: https://github.com/caxchauninhhy-coder/khong-mot-minh
+GitHub Pages: https://caxchauninhhy-coder.github.io/khong-mot-minh/
+
+- Giải nén ZIP.
+- Mở repository, chọn Add file > Upload files.
+- Kéo toàn bộ NỘI DUNG bên trong thư mục đã giải nén vào vùng upload, không kéo thư mục bao ngoài.
+- Giữ đường dẫn ở thư mục gốc: index.html, assets/, LICENSES/, README.txt.
+- Commit changes trên nhánh main.
+- Chờ GitHub Pages hoàn tất triển khai; sau đó mở URL Pages và tải mới trang (Ctrl+F5 trên máy tính).
+
+3. DỮ LIỆU VÀ BACKEND
+- Không xóa hoặc tạo lại hai Google Sheets.
+- Không chạy lại hàm setup() trong Apps Script.
+- Không thay Code.gs hoặc URL API hiện hành khi chỉ cập nhật frontend.
+- URL API hiện hành: https://script.google.com/macros/s/AKfycbw08XhdXWo9Un4VY-nvzBk4esCRX7o7OEOcCHl98gVoCED7z7pr1VLJVmER-Cauw3cRvA/exec
+- Dữ liệu thi chính thức và DEV tiếp tục được phân luồng theo mã đã cấu hình trong hai bảng Sheets.
+
+4. TIÊU ĐỀ CHIA SẺ
+Không một mình - Đi tìm Đại sứ an toàn số học đường
+Đã thiết lập trong title, Open Graph og:title và Twitter twitter:title.
+Zalo/Facebook có thể lưu cache bản xem trước cũ; cần làm mới cache chia sẻ nếu chưa thấy tiêu đề mới.
+
+5. LƯU Ý KIỂM THỬ
+Gói đã qua kiểm tra cấu trúc ZIP, đường dẫn tài nguyên tĩnh/động và cú pháp JavaScript.
+Cần kiểm thử thực tế sau khi triển khai trên:
+- Máy tính: đăng nhập, bảng xếp hạng, câu hỏi, bốn đáp án, bộ đếm giờ, thanh thời gian, nhân vật/NPC, âm thanh.
+- Điện thoại nằm ngang: vùng bắt đầu có thể cuộn nội bộ khi màn hình thấp; nhân vật/NPC không che chữ; chạm đáp án; các nút tạm dừng/âm thanh.
+- Kiểm tra mã thi chính thức và mã DEV; bảo đảm dữ liệu được ghi đúng bảng.
+Chưa coi việc kiểm tra cú pháp là thay thế cho kiểm thử trên thiết bị thật.
+
+KHÔNG ĐƯA API KEY, MẬT KHẨU, HOẶC THÔNG TIN ĐĂNG NHẬP VÀO REPOSITORY.
+
+6. PHÂN BIỆT HAI TỆP README
+- README.txt: tài liệu hiện hành của bản online v2.2.14.
+- README_OFFLINE_ORIGINAL.txt: tài liệu lịch sử của bản offline; chỉ để tham khảo, không dùng để cấu hình hay vận hành bản online.

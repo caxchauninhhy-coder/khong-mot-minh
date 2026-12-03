@@ -1,6 +1,16 @@
 TÀI LIỆU LƯU TRỮ – HƯỚNG DẪN CỦA BẢN OFFLINE CŨ
+Tình trạng tài liệu: LƯU TRỮ, KHÔNG PHẢI HƯỚNG DẪN HIỆN HÀNH
 
-Tệp này được giữ lại để tham khảo lịch sử, không phải hướng dẫn triển khai cho bản online v2.2.7. Các mã truy cập và mô tả lưu dữ liệu trong tài liệu này thuộc phiên bản offline cũ, không sử dụng cho hệ thống hiện tại. Hãy xem README.txt để biết hướng dẫn bản online v2.2.7.
+Gói phát hành hiện hành của dự án: KHÔNG MỘT MÌNH – ONLINE v2.2.14.
+Tệp này được giữ lại để bảo toàn nội dung và lịch sử của phiên bản offline trước đây (bản v2.2.3 cùng các ghi chú cập nhật offline). Tệp không mô tả các chức năng online được bổ sung sau đó và không được dùng làm căn cứ cấu hình, vận hành hoặc triển khai phiên bản online.
+
+Đối với bản đang sử dụng:
+- Hướng dẫn hiện hành: README.txt
+- Mã truy cập: quản lý trong hai Google Sheets (thi chính thức và DEV) thông qua Apps Script API.
+- Kết quả và bảng xếp hạng: ghi/đọc trực tuyến; không sử dụng cơ chế localStorage của tài liệu lịch sử này làm nguồn dữ liệu chính.
+- Khi cập nhật GitHub Pages: thay index.html và tài liệu README hiện hành theo gói phát hành mới; không chạy lại setup() trong Apps Script và không tạo lại hai Google Sheets.
+
+Lưu ý bảo toàn lịch sử: Phần bên dưới là nội dung cũ được giữ nguyên để tham khảo. Các mã truy cập, mô tả localStorage, bảng xếp hạng cục bộ và hướng dẫn offline trong phần này đã lỗi thời đối với bản online v2.2.14. Không dùng các mã mẫu bên dưới.
 
 --- NỘI DUNG TÀI LIỆU CŨ ---
 
