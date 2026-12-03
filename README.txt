@@ -1,13 +1,19 @@
 KHÔNG MỘT MÌNH – BẢN ONLINE TÍCH HỢP API
-Phiên bản: 2.2.7 Online
+Phiên bản: 2.2.10 Online
 Nền tảng: GitHub Pages (giao diện) + Google Apps Script API + Google Sheets
 API: https://script.google.com/macros/s/AKfycbw08XhdXWo9Un4VY-nvzBk4esCRX7o7OEOcCHl98gVoCED7z7pr1VLJVmER-Cauw3cRvA/exec
 
-1. NỘI DUNG PHIÊN BẢN 2.2.7
+1. NỘI DUNG PHIÊN BẢN 2.2.10
+- Căn giữa nội dung hai ghi chú Chơi tự do/Dự thi chính thức ở màn hình đăng nhập.
+- Căn giữa thông báo chế độ chơi tự do ở màn hình kết quả.
+- Tăng kích thước khung câu hỏi, cỡ chữ câu hỏi và 4 phương án; tăng chiều cao vùng bấm trên điện thoại.
+- Phóng to bảng đăng nhập, ô nhập mã và nút thao tác để dễ đọc, dễ chạm.
+- Tăng mức sử dụng chiều rộng màn hình; giữ chế độ điện thoại nằm ngang và không cuộn trang ở màn chơi.
 - Kế thừa bản online đã tích hợp API và cơ chế xác thực mã truy cập qua Apps Script.
 - Điều chỉnh giao diện đăng nhập: bỏ nhãn nền tảng ở góc trên và dòng thông tin phiên bản/âm thanh ở chân trang.
 - Tối ưu khung câu hỏi để hạn chế cuộn nội bộ; giữ hiển thị cấp độ/chủ đề, thời gian đếm ngược, thanh thời gian và thông tin điểm câu hỏi.
-- Bổ sung bố cục thích ứng cho máy tính và điện thoại sử dụng ở chế độ ngang.
+- Mở rộng giao diện theo chiều rộng màn hình; bố trí lại chiều cao khung chơi theo vùng hiển thị thực tế.
+- Tối ưu hiển thị máy tính và điện thoại nằm ngang; hạn chế cuộn trang và giữ HUD, câu hỏi, nút điều khiển trong vùng nhìn.
 - Giữ nguyên ngân hàng câu hỏi, nhân vật, hình ảnh, âm thanh, luật chơi và cấu trúc API của bản online nền.
 
 2. CÁC CHỨC NĂNG ONLINE ĐÃ TÍCH HỢP Ở BẢN NỀN
