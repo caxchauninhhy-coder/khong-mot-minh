@@ -1,4 +1,4 @@
-KHÔNG MỘT MÌNH – BẢN ONLINE v2.2.14
+KHÔNG MỘT MÌNH – BẢN ONLINE v2.2.14 + CLOUDFLARE WORKER
 GÓI HOÀN CHỈNH ĐỂ ĐƯA LÊN GITHUB PAGES
 
 1. CẤU TRÚC GÓI
@@ -21,10 +21,13 @@ GitHub Pages: https://caxchauninhhy-coder.github.io/khong-mot-minh/
 - Chờ GitHub Pages hoàn tất triển khai; sau đó mở URL Pages và tải mới trang (Ctrl+F5 trên máy tính).
 
 3. DỮ LIỆU VÀ BACKEND
+- Frontend trong gói này đã trỏ API đến Cloudflare Worker: https://kmm-api-gateway.caxchauninh-hy.workers.dev
+- Chỉ tải gói này lên sau khi Worker ở trạng thái Active/Latest. Worker chuyển tiếp yêu cầu đến Apps Script hiện có.
 - Không xóa hoặc tạo lại hai Google Sheets.
 - Không chạy lại hàm setup() trong Apps Script.
-- Không thay Code.gs hoặc URL API hiện hành khi chỉ cập nhật frontend.
-- URL API hiện hành: https://script.google.com/macros/s/AKfycbw08XhdXWo9Un4VY-nvzBk4esCRX7o7OEOcCHl98gVoCED7z7pr1VLJVmER-Cauw3cRvA/exec
+- Không thay Code.gs hoặc URL Web App Apps Script khi chỉ cập nhật frontend.
+- URL API mà trò chơi sử dụng: https://kmm-api-gateway.caxchauninh-hy.workers.dev
+- URL Apps Script phía máy chủ được cấu hình bên trong Worker, không cần đặt trực tiếp trong index.html.
 - Dữ liệu thi chính thức và DEV tiếp tục được phân luồng theo mã đã cấu hình trong hai bảng Sheets.
 
 4. TIÊU ĐỀ CHIA SẺ
@@ -33,6 +36,7 @@ Không một mình - Đi tìm Đại sứ an toàn số học đường
 Zalo/Facebook có thể lưu cache bản xem trước cũ; cần làm mới cache chia sẻ nếu chưa thấy tiêu đề mới.
 
 5. LƯU Ý KIỂM THỬ
+- Đã kiểm tra qua Worker: action=health, xác thực mã DEV và đọc bảng xếp hạng DEV (04/12/2026). Chưa đánh dấu đạt cho POST cho đến khi hoàn tất một lượt chơi mới sau khi cập nhật frontend và kiểm tra Results/Players.
 Gói đã qua kiểm tra cấu trúc ZIP, đường dẫn tài nguyên tĩnh/động và cú pháp JavaScript.
 Cần kiểm thử thực tế sau khi triển khai trên:
 - Máy tính: đăng nhập, bảng xếp hạng, câu hỏi, bốn đáp án, bộ đếm giờ, thanh thời gian, nhân vật/NPC, âm thanh.
