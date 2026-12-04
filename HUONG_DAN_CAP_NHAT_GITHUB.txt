@@ -1,8 +1,9 @@
-KHÔNG MỘT MÌNH – BẢN ONLINE v2.2.14 + CLOUDFLARE WORKER
+KHÔNG MỘT MÌNH – BẢN ONLINE v2.2.15 + CLOUDFLARE WORKER
 GÓI HOÀN CHỈNH ĐỂ ĐƯA LÊN GITHUB PAGES
 
 1. CẤU TRÚC GÓI
 - index.html
+- sw.js (bắt buộc đặt cùng cấp index.html)
 - assets/audio/...
 - LICENSES/...
 - README.txt
@@ -16,9 +17,9 @@ GitHub Pages: https://caxchauninhhy-coder.github.io/khong-mot-minh/
 - Giải nén ZIP.
 - Mở repository, chọn Add file > Upload files.
 - Kéo toàn bộ NỘI DUNG bên trong thư mục đã giải nén vào vùng upload, không kéo thư mục bao ngoài.
-- Giữ đường dẫn ở thư mục gốc: index.html, assets/, LICENSES/, README.txt.
+- Giữ đường dẫn ở thư mục gốc: index.html, sw.js, assets/, LICENSES/, README.txt.
 - Commit changes trên nhánh main.
-- Chờ GitHub Pages hoàn tất triển khai; sau đó mở URL Pages và tải mới trang (Ctrl+F5 trên máy tính).
+- Chờ GitHub Pages hoàn tất triển khai; sau đó mở URL Pages khi đang có Internet và tải trang thông thường. Mở trang ít nhất một lần để Service Worker lưu bản game. Không dùng Ctrl+F5 khi đang offline: tải cưỡng bức có thể bỏ qua Service Worker.
 
 3. DỮ LIỆU VÀ BACKEND
 - Frontend trong gói này đã trỏ API đến Cloudflare Worker: https://kmm-api-gateway.caxchauninh-hy.workers.dev
@@ -35,7 +36,15 @@ Không một mình - Đi tìm Đại sứ an toàn số học đường
 Đã thiết lập trong title, Open Graph og:title và Twitter twitter:title.
 Zalo/Facebook có thể lưu cache bản xem trước cũ; cần làm mới cache chia sẻ nếu chưa thấy tiêu đề mới.
 
-5. LƯU Ý KIỂM THỬ
+5. CƠ CHẾ OFFLINE VÀ KHÔI PHỤC
+- Mã dự thi vẫn cần Internet để xác thực; sau khi xác thực, điền đủ Họ tên, Trường, Lớp và bắt đầu thi, game không gọi API trong quá trình chơi; nhạc nền, hiệu ứng và giọng đọc đã được cache để dùng offline.
+- Service Worker lưu index.html và toàn bộ 17 tệp âm thanh; localStorage lưu tiến trình thi. Cần mở trang khi có Internet ít nhất một lần để cài Service Worker và cache bản game.
+- Tải lại trang thông thường (F5) sẽ dùng bản đã cache khi offline và khôi phục ván đang chơi.
+- Ctrl+F5 là tải cưỡng bức; Chrome có thể bỏ qua Service Worker một lần. Nếu đang offline, trang có thể không mở được ngay; tiến trình trong localStorage không bị xóa và sẽ khôi phục khi có thể mở trang lại.
+- Khi kết thúc mà mất Internet, kết quả được giữ tại thiết bị và tự gửi lại khi tab đang mở và mạng hoạt động trở lại, hoặc khi người chơi mở lại game sau khi có mạng. Không xóa dữ liệu trang web, không dùng chế độ ẩn danh và không đổi trình duyệt/thiết bị trong khi lượt chơi chưa hoàn tất.
+- Chỉ chơi một tab trên cùng thiết bị cho một thí sinh tại một thời điểm để tránh hai tab ghi đè tiến trình của nhau.
+
+6. LƯU Ý KIỂM THỬ
 - Đã kiểm tra qua Worker: action=health, xác thực mã DEV và đọc bảng xếp hạng DEV (04/12/2026). Chưa đánh dấu đạt cho POST cho đến khi hoàn tất một lượt chơi mới sau khi cập nhật frontend và kiểm tra Results/Players.
 Gói đã qua kiểm tra cấu trúc ZIP, đường dẫn tài nguyên tĩnh/động và cú pháp JavaScript.
 Cần kiểm thử thực tế sau khi triển khai trên:
@@ -46,6 +55,6 @@ Chưa coi việc kiểm tra cú pháp là thay thế cho kiểm thử trên thi�
 
 KHÔNG ĐƯA API KEY, MẬT KHẨU, HOẶC THÔNG TIN ĐĂNG NHẬP VÀO REPOSITORY.
 
-6. PHÂN BIỆT HAI TỆP README
-- README.txt: tài liệu hiện hành của bản online v2.2.14.
+7. PHÂN BIỆT HAI TỆP README
+- README.txt: tài liệu hiện hành của bản online v2.2.15.
 - README_OFFLINE_ORIGINAL.txt: tài liệu lịch sử của bản offline; chỉ để tham khảo, không dùng để cấu hình hay vận hành bản online.

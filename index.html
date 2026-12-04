@@ -427,6 +427,8 @@ $('soundBtn').addEventListener('click',()=>{toggleAudio();playSfx('click');});
 const W=960,H=540,GROUND=430, SCALE=3.25, actx=$('actors').getContext('2d');actx.imageSmoothingEnabled=false;
 const enemyMap={A01:{air:true,frames:['A01a','A01b'],dead:'A01dead'},A02:{air:true,frames:['A02a','A02b'],dead:'A02dead'},A03:{air:true,frames:['A03a','A03b'],dead:'A03dead'},G01:{air:false,frames:['G01a','G01b'],dead:'G01dead'},G02:{air:false,frames:['G02a','G02b'],dead:'G02dead'},G03:{air:false,frames:['G03a','G03b'],dead:'G03dead'}};
 let state='intro',last=0,elapsed=0,scroll=0,score=0,lives=5,queue=[],retry=[],current=null,enemy=null,phase='idle',phaseT=0,answered=false,player={x:180,y:0,vy:0,air:false,jumpY:0,jumpT:0,flash:0},runT=0,enemyFrame=0,playerName='Người chơi',school='',className='',code='',isDev=false,isCompetitive=false,serverVerified=false,sessionStart=0,completed=0,paused=false,levelIndex=0;
+let kmmLastPersistAt=0,kmmPendingResult=null,kmmUploadBusy=false;
+const KMM_STATE_KEY='kmm-offline-state-v1';
 const runFrames=['playerRun0','playerRun1','playerRun2'];
 function playerWidth(){const im=img.playerJump||img.playerIdle0;return im?.naturalWidth?im.naturalWidth*SCALE:27*SCALE;}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
@@ -450,10 +452,90 @@ function drawEnemy(){
  }
 }
 function hud(){ const heartPath='M12 21s-8.5-5.3-8.5-11.1A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.5 3.7C20.5 15.7 12 21 12 21Z'; $('hearts').innerHTML=Array.from({length:5},(_,i)=>`<svg class="heart-icon ${i<lives?'is-full':'is-empty'}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${heartPath}"></path></svg>`).join(''); $('hearts').setAttribute('aria-label',lives+' lượt còn lại'); $('scoreHud').textContent='ĐIỂM '+score;$('progressHud').textContent='CÂU '+completed+'/120';}
-function setQuestion(q){current=q;answered=false;$('question').style.display='block';$('qlevel').textContent='CẤP ĐỘ '+q.level+' · '+({1:'NHẬN BIẾT',2:'PHÂN BIỆT',3:'VẬN DỤNG',4:'PHÂN TÍCH',5:'TỔNG HỢP'}[q.level]);$('qtime').textContent=q.timeLimitSeconds+' GIÂY';$('qtext').textContent=q.question;$('qtopic').textContent=q.topic+' · '+q.topicName;$('qpoints').textContent='+'+q.points+' ĐIỂM';$('timerbar').style.width='100%';let box=$('answers');box.innerHTML='';for(const [letter,txt] of Object.entries(q.options)){let b=document.createElement('button');b.className='answer';b.textContent=letter+'. '+txt;b.onclick=()=>choose(letter,b);box.appendChild(b);}phase='question';phaseT=0;}
-function choose(letter,btn){if(state!=='playing'||phase!=='question'||answered)return;answered=true;const buttons=[...$('answers').children];buttons.forEach(b=>b.disabled=true);let right=letter===current.correctAnswer;playVoice(current.level,right?'correct':'wrong');playSfx(right?'correct':'wrong');if(right){btn.classList.add('correct');score+=current.points;completed++;phase='correct';phaseT=0;player.air=true;player.jumpY=0;player.startX=player.x;player.targetX=enemy?Math.max(245,Math.min(770,enemy.air?enemy.x+(23*SCALE-playerWidth())/2:enemy.x-playerWidth()/2)):300;player.contactDone=false;if(enemy){enemy.mode='approach';enemy.t=0;enemy.alpha=1;enemy.squash=1;}}else{btn.classList.add('wrong');retry.push(current);phase='wrong';phaseT=0;if(enemy){enemy.mode='attack';enemy.t=0;enemy.hit=false;enemy.attackStartY=enemy.y;enemy.attackTargetY=GROUND-31*SCALE-(31*SCALE-31*SCALE)/2;enemy.attackStartX=enemy.x;}}hud();}
+function setQuestion(q){current=q;answered=false;delete q.selectedAnswer;delete q.answerCorrect;$('question').style.display='block';$('qlevel').textContent='CẤP ĐỘ '+q.level+' · '+({1:'NHẬN BIẾT',2:'PHÂN BIỆT',3:'VẬN DỤNG',4:'PHÂN TÍCH',5:'TỔNG HỢP'}[q.level]);$('qtime').textContent=q.timeLimitSeconds+' GIÂY';$('qtext').textContent=q.question;$('qtopic').textContent=q.topic+' · '+q.topicName;$('qpoints').textContent='+'+q.points+' ĐIỂM';$('timerbar').style.width='100%';let box=$('answers');box.innerHTML='';for(const [letter,txt] of Object.entries(q.options)){let b=document.createElement('button');b.className='answer';b.textContent=letter+'. '+txt;b.onclick=()=>choose(letter,b);box.appendChild(b);}phase='question';phaseT=0;kmmSaveGame(true);}
+function choose(letter,btn){if(state!=='playing'||phase!=='question'||answered)return;answered=true;const buttons=[...$('answers').children];buttons.forEach(b=>b.disabled=true);let right=letter===current.correctAnswer;current.selectedAnswer=letter;current.answerCorrect=right;playVoice(current.level,right?'correct':'wrong');playSfx(right?'correct':'wrong');if(right){btn.classList.add('correct');score+=current.points;completed++;phase='correct';phaseT=0;player.air=true;player.jumpY=0;player.startX=player.x;player.targetX=enemy?Math.max(245,Math.min(770,enemy.air?enemy.x+(23*SCALE-playerWidth())/2:enemy.x-playerWidth()/2)):300;player.contactDone=false;if(enemy){enemy.mode='approach';enemy.t=0;enemy.alpha=1;enemy.squash=1;}}else{btn.classList.add('wrong');retry.push(current);phase='wrong';phaseT=0;if(enemy){enemy.mode='attack';enemy.t=0;enemy.hit=false;enemy.attackStartY=enemy.y;enemy.attackTargetY=GROUND-31*SCALE-(31*SCALE-31*SCALE)/2;enemy.attackStartX=enemy.x;}}hud();kmmSaveGame(true);}
 
 const KMM_API_URL = "https://kmm-api-gateway.caxchauninh-hy.workers.dev";
+const KMM_OFFLINE_FILES=["index.html", "assets/audio/music/flowerbed_fields.ogg", "assets/audio/sfx/answer_correct.ogg", "assets/audio/sfx/answer_wrong.ogg", "assets/audio/sfx/collision.ogg", "assets/audio/sfx/npc_collision.ogg", "assets/audio/sfx/player_squash.ogg", "assets/audio/sfx/ui_click.ogg", "assets/audio/voice/voice_lv1_correct.ogg", "assets/audio/voice/voice_lv1_wrong.ogg", "assets/audio/voice/voice_lv2_correct.ogg", "assets/audio/voice/voice_lv2_wrong.ogg", "assets/audio/voice/voice_lv3_correct.ogg", "assets/audio/voice/voice_lv3_wrong.ogg", "assets/audio/voice/voice_lv4_correct.ogg", "assets/audio/voice/voice_lv4_wrong.ogg", "assets/audio/voice/voice_lv5_correct.ogg", "assets/audio/voice/voice_lv5_wrong.ogg"];
+const kmmOfflineReady = (()=>{
+ if(!('serviceWorker' in navigator) || !('caches' in window)) return Promise.resolve(false);
+ return navigator.serviceWorker.register('./sw.js')
+  .then(()=>navigator.serviceWorker.ready)
+  .then(async()=>{
+   const checks=await Promise.all(KMM_OFFLINE_FILES.map(file=>caches.match(new URL(file,document.baseURI).href)));
+   return checks.every(Boolean);
+  })
+  .catch(()=>false);
+})();
+function kmmStorageAvailable(){
+ try{const k=KMM_STATE_KEY+'-test';localStorage.setItem(k,'1');localStorage.removeItem(k);return true;}catch(e){return false;}
+}
+function kmmReadStoredState(){
+ try{const raw=localStorage.getItem(KMM_STATE_KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}
+}
+function kmmWriteStoredState(value){
+ try{localStorage.setItem(KMM_STATE_KEY,JSON.stringify(value));return true;}catch(e){return false;}
+}
+function kmmClearStoredState(){try{localStorage.removeItem(KMM_STATE_KEY);}catch(e){}}
+function kmmParticipantMeta(){return {code,isDev,isCompetitive,serverVerified,playerName,school,className};}
+function kmmRestoreMeta(meta){
+ if(!meta)return;
+ code=String(meta.code||'');isDev=!!meta.isDev;isCompetitive=!!meta.isCompetitive;
+ serverVerified=!!meta.serverVerified;playerName=String(meta.playerName||'Người chơi');
+ school=String(meta.school||'');className=String(meta.className||'');
+}
+function kmmSaveGame(force){
+ if(state!=='playing'||!isCompetitive||!serverVerified)return;
+ const now=performance.now();
+ if(!force&&now-kmmLastPersistAt<750)return;
+ const payload={version:1,status:'playing',savedAt:Date.now(),meta:kmmParticipantMeta(),game:{
+  score,lives,queue,retry,current,enemy,phase,phaseT,answered,player,elapsed,scroll,runT,enemyFrame,completed,paused,
+  durationMs:Math.max(0,Math.round(now-sessionStart))
+ }};
+ if(kmmWriteStoredState(payload))kmmLastPersistAt=now;
+}
+function kmmRestoreActiveGame(payload){
+ try{
+  if(!payload||payload.status!=='playing'||!payload.game||!payload.meta||!payload.meta.isCompetitive||!payload.meta.serverVerified||!payload.meta.code)return false;
+  kmmRestoreMeta(payload.meta);
+  const g=payload.game;
+  score=Number(g.score)||0;lives=Math.max(0,Math.min(5,Number(g.lives)||0));
+  queue=Array.isArray(g.queue)?g.queue:[];retry=Array.isArray(g.retry)?g.retry:[];
+  current=g.current||null;enemy=g.enemy||null;phase=String(g.phase||'gap');phaseT=Math.max(0,Number(g.phaseT)||0);
+  answered=!!g.answered;player={...player,...(g.player||{})};elapsed=Number(g.elapsed)||0;scroll=Number(g.scroll)||0;
+  runT=Number(g.runT)||0;enemyFrame=Number(g.enemyFrame)||0;completed=Number(g.completed)||0;paused=!!g.paused;
+  sessionStart=performance.now()-Math.max(0,Number(g.durationMs)||0);last=performance.now();state='playing';
+  $('overlay').style.display='none';$('pauseBtn').style.display='inline-block';
+  $('pauseBtn').textContent=paused?'▶ TIẾP TỤC':'Ⅱ TẠM DỪNG';$('question').style.display='none';
+  if(current&&phase!=='gap'){
+   const savedPhase=phase,savedPhaseT=phaseT,savedAnswered=answered,savedSelection=current.selectedAnswer,savedAnswerCorrect=current.answerCorrect;
+   setQuestion(current);current.selectedAnswer=savedSelection;current.answerCorrect=savedAnswerCorrect;phase=savedPhase;phaseT=savedPhaseT;answered=savedAnswered;
+   const buttons=[...$('answers').children];
+   buttons.forEach(b=>{
+    const letter=b.textContent.slice(0,1);
+    b.disabled=savedAnswered;
+    if(savedAnswered&&current.selectedAnswer===letter)b.classList.add(current.answerCorrect?'correct':'wrong');
+   });
+   const left=Math.max(0,(Number(current.timeLimitSeconds)||0)-phaseT);
+   $('timerbar').style.width=(current.timeLimitSeconds?left/current.timeLimitSeconds*100:0)+'%';
+  }else{$('question').style.display='none';}
+  hud();startBgm();kmmLastPersistAt=performance.now();requestAnimationFrame(loop);return true;
+ }catch(e){return false;}
+}
+function kmmRestorePendingResult(payload){
+ if(!payload||payload.status!=='result_pending'||!payload.meta||!payload.meta.isCompetitive||!payload.meta.serverVerified||!payload.meta.code||!payload.result)return false;
+ kmmRestoreMeta(payload.meta);kmmPendingResult=payload.result;
+ score=Number(kmmPendingResult.score)||0;completed=Number(kmmPendingResult.completed)||0;state='finished';
+ kmmRenderResultScreen(kmmPendingResult,true);
+ kmmRetryPendingUpload();return true;
+}
+function kmmInitialize(){
+ const saved=kmmReadStoredState();
+ if(saved&&kmmRestoreActiveGame(saved))return;
+ if(saved&&kmmRestorePendingResult(saved))return;
+ showCodeStep();
+}
+
 let kmmJsonpCounter = 0;
 function kmmApiGet(params){
  return new Promise((resolve,reject)=>{
@@ -477,11 +559,11 @@ function kmmFormatDate(value){
  if(Number.isNaN(d.getTime()))return String(value);
  return new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d);
 }
-async function kmmSubmitResult(duration){
- const requestId=kmmRequestId();
+async function kmmSubmitResult(result){
+ const requestId=result.requestId;
  const body=new URLSearchParams({
-  action:'submitResult',requestId,code,fullName:playerName,school,className,
-  score:String(score),duration:String(duration),gameVersion:'2.2.14-online'
+  action:'submitResult',requestId,code:result.code,fullName:result.playerName,school:result.school,className:result.className,
+  score:String(result.score),duration:String(result.duration),gameVersion:'2.2.15-offline-resume'
  });
  try{
   await fetch(KMM_API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:body.toString()});
@@ -536,6 +618,8 @@ async function verifyCode(){
  try{
   const result=await kmmApiGet({action:'verifyCode',code:entered});
   if(!result||!result.ok)throw new Error(result&&result.error==='CODE_EXHAUSTED'?'Mã truy cập đã hết lượt sử dụng.': 'Mã không hợp lệ. Vui lòng kiểm tra lại.');
+  const offlineReady=await kmmOfflineReady;
+  if(!offlineReady)throw new Error('Thiết bị chưa lưu được bản game để sử dụng offline. Vui lòng dùng Chrome/Edge phiên bản mới và tải lại trang khi có Internet.');
   code=entered;isDev=result.mode==='dev';isCompetitive=true;serverVerified=true;playerName=nick;
   $('introPanel').innerHTML=`<h1>${isDev?'KHU VỰC KIỂM THỬ DEV':'THÔNG TIN DỰ THI'}</h1><p>${isDev?'Mã kiểm thử DEV hợp lệ. Kết quả được lưu riêng, không đưa vào bảng xếp hạng chính thức.':'Mã truy cập chính thức hợp lệ. Cả 4 mã có quyền truy cập như nhau. Kết quả được ghi nhận trực tuyến.'}</p><label class="field">Họ và tên <span class="required-mark">*</span><input id="playerName" maxlength="100" placeholder="Nhập đầy đủ họ và tên" autocomplete="name" required></label><label class="field">Trường <span class="required-mark">*</span><input id="playerSchool" maxlength="120" placeholder="Nhập tên trường" required></label><label class="field">Lớp <span class="required-mark">*</span><input id="playerClass" maxlength="30" placeholder="Ví dụ: 8A1" required></label><div class="validation" id="formError" aria-live="polite"></div><button class="btn" id="startBtn">XÁC NHẬN THÔNG TIN VÀ VÀO THI</button><p class="entry-note">Thông tin được dùng để xác định thí sinh và ghi nhận thành tích trên bảng xếp hạng trực tuyến. Vui lòng kiểm tra chính xác trước khi bắt đầu.</p>`;
   $('startBtn').onclick=()=>{playSfx('click');start();};
@@ -547,6 +631,7 @@ function start(){
  const err=$('formError');
  if(!name||!schoolValue||!classValue){err.textContent='Vui lòng điền đầy đủ cả 3 trường thông tin.';return;}
  if(!code||!serverVerified){showCodeStep();return;}
+ if(!kmmStorageAvailable()){err.textContent='Trình duyệt đang chặn bộ nhớ lưu tiến trình. Hãy bật lưu dữ liệu trang web để bảo toàn lượt thi.';return;}
  playerName=name;school=schoolValue;className=classValue;beginGame();
 }
 function shuffledDeck(items){
@@ -563,15 +648,15 @@ function beginGame(){
   if(root.requestFullscreen){root.requestFullscreen().then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}).catch(()=>{});}
   else if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(()=>{});}
  }
- score=0;lives=5;queue=shuffledDeck(QUESTIONS);retry=[];completed=0;elapsed=scroll=runT=0;player.x=180;player.air=false;player.jumpY=0;player.flash=0;enemy=null;current=null;phase='gap';phaseT=0;paused=false;state='playing';sessionStart=performance.now();startBgm();$('overlay').style.display='none';$('question').style.display='none';$('pauseBtn').style.display='inline-block';hud();last=performance.now();requestAnimationFrame(loop);
+ score=0;lives=5;queue=shuffledDeck(QUESTIONS);retry=[];completed=0;elapsed=scroll=runT=0;player.x=180;player.air=false;player.jumpY=0;player.flash=0;enemy=null;current=null;phase='gap';phaseT=0;paused=false;state='playing';sessionStart=performance.now();startBgm();$('overlay').style.display='none';$('question').style.display='none';$('pauseBtn').style.display='inline-block';hud();last=performance.now();kmmSaveGame(true);requestAnimationFrame(loop);
 }
-showCodeStep();
-function prepareNext(){if(queue.length===0){if(retry.length){queue=shuffledDeck(retry);retry=[];}else{finish();return;}}current=queue.shift();let type=current.enemyType||'G01';if(!enemyMap[type])type='G01';let air=enemyMap[type].air;enemy={type,x:1000,y:air?GROUND-220:GROUND-31*SCALE,air,mode:'approach',t:0,alpha:1,squash:1,hit:false};}
-function next(){phase='gap';phaseT=0;$('question').style.display='none';enemy=null;current=null;}
-function loseLife(){lives=Math.max(0,lives-1);player.flash=1.1;hud();if(lives<=0){finish();return;}}
+kmmInitialize();
+function prepareNext(){if(queue.length===0){if(retry.length){queue=shuffledDeck(retry);retry=[];}else{finish();return;}}current=queue.shift();let type=current.enemyType||'G01';if(!enemyMap[type])type='G01';let air=enemyMap[type].air;enemy={type,x:1000,y:air?GROUND-220:GROUND-31*SCALE,air,mode:'approach',t:0,alpha:1,squash:1,hit:false};kmmSaveGame(true);}
+function next(){phase='gap';phaseT=0;$('question').style.display='none';enemy=null;current=null;kmmSaveGame(true);}
+function loseLife(){lives=Math.max(0,lives-1);player.flash=1.1;hud();kmmSaveGame(true);if(lives<=0){finish();return;}}
 function update(dt){elapsed+=dt;scroll+=270*dt;runT+=dt;player.flash=Math.max(0,player.flash-dt);
  if(phase==='gap'){phaseT+=dt;if(phaseT>=1.9&&!current&&!enemy)prepareNext();if(enemy&&current)enemy.x=Math.max(700,enemy.x-105*dt);if(phaseT>=3&&current&&enemy)setQuestion(current);return;}
- if(phase==='question'){phaseT+=dt;if(enemy&&enemy.mode==='approach')enemy.x=Math.max(480,enemy.x-95*dt);let left=Math.max(0,current.timeLimitSeconds-phaseT);$('timerbar').style.width=(left/current.timeLimitSeconds*100)+'%';if(left<=0&&!answered){playVoice(current.level,'wrong');playSfx('wrong');answered=true;[...$('answers').children].forEach(b=>b.disabled=true);retry.push(current);phase='wrong';phaseT=0;if(enemy){enemy.mode='attack';enemy.t=0;enemy.hit=false;enemy.attackStartY=enemy.y;enemy.attackTargetY=GROUND-31*SCALE;enemy.attackStartX=enemy.x;}}}
+ if(phase==='question'){phaseT+=dt;if(enemy&&enemy.mode==='approach')enemy.x=Math.max(480,enemy.x-95*dt);let left=Math.max(0,current.timeLimitSeconds-phaseT);$('timerbar').style.width=(left/current.timeLimitSeconds*100)+'%';if(left<=0&&!answered){playVoice(current.level,'wrong');playSfx('wrong');answered=true;[...$('answers').children].forEach(b=>b.disabled=true);retry.push(current);phase='wrong';phaseT=0;if(enemy){enemy.mode='attack';enemy.t=0;enemy.hit=false;enemy.attackStartY=enemy.y;enemy.attackTargetY=GROUND-31*SCALE;enemy.attackStartX=enemy.x;}kmmSaveGame(true);}}
  else if(phase==='correct'){
   phaseT+=dt;
   const targetX=player.targetX??(enemy?enemy.x+(23*SCALE-playerWidth())/2:300);
@@ -675,39 +760,64 @@ function buildLeaderboardRows(records,playCounts){
   return [...people.values()].map(person=>({...person,plays:Math.max(Number(playCounts[person.key])||0,person.records),lastPlayedAt:person.latest.playedAt||null}))
     .sort((a,b)=>(Number(b.best.score)||0)-(Number(a.best.score)||0) || (Number(a.best.duration)||Infinity)-(Number(b.best.duration)||Infinity) || String(a.name).localeCompare(String(b.name),'vi'));
 }
-async function finish(){
- state='finished';$('question').style.display='none';$('pauseBtn').style.display='none';$('overlay').style.display='flex';
- let tier,cup,message;
- if(score<=250){tier='CÚP SẮT';cup='Cup_Sat';message='Đừng buồn nhé! Mỗi lần thử sức là một lần học hỏi. Hãy tiếp tục rèn luyện, bạn sẽ làm tốt hơn ở lần sau!';}
- else if(score<=500){tier='CÚP ĐỒNG';cup='Cup_Dong';message='Chúc mừng bạn! Bạn đã vượt qua thử thách đầu tiên. Hãy tiếp tục khám phá và nâng cao kỹ năng an toàn số nhé!';}
- else if(score<=750){tier='CÚP BẠC';cup='Cup_Bac';message='Tuyệt vời! Bạn đã có kiến thức và kỹ năng an toàn số đáng khen. Hãy tự tin lan tỏa những điều tích cực đến bạn bè!';}
- else if(score<=999){tier='CÚP VÀNG';cup='Cup_Vang';message='Xuất sắc! Bạn đã thể hiện bản lĩnh của một người sử dụng Internet thông minh, trách nhiệm và an toàn. Hãy trở thành tấm gương cho cộng đồng số!';}
- else{tier='CÚP KIM CƯƠNG';cup='Cup_KimCuong';message='Đỉnh cao! Bạn chính là Đại sứ An toàn số học đường! Hãy luôn tỉnh táo, tử tế và sẵn sàng đồng hành cùng mọi người trên không gian mạng. Không một mình!';}
- const duration=Math.round((performance.now()-sessionStart)/1000);
- $('introPanel').classList.toggle('results-panel',isCompetitive);
- let resultNote=isCompetitive?'Đang gửi kết quả lên máy chủ...':'Chế độ chơi tự do: kết quả không được lưu và không tham gia bảng xếp hạng.';
- $('introPanel').innerHTML=`<h1>${tier}</h1><img class="resultcup" src="${AS[cup]}"/><div class="stats"><span>ĐIỂM: ${score}</span><span>ĐÚNG: ${completed}</span></div><p>${message}</p><p>Nickname: <b>${esc(playerName)}</b> · Thời gian: ${duration}s</p><p class="entry-note" id="onlineResultNote">${resultNote}</p><div id="onlineRanking"></div><p><button class="btn" id="againBtn">CHƠI LẠI</button></p>`;
- $('againBtn').onclick=()=>{code='';isDev=false;isCompetitive=false;serverVerified=false;showCodeStep();$('overlay').style.display='flex';state='intro';};
- if(!isCompetitive)return;
- try{
-  if(!serverVerified)throw new Error('Mã truy cập chưa được máy chủ xác thực.');
-  const saved=await kmmSubmitResult(duration);
-  if(!saved||!saved.ok)throw new Error(saved&&saved.error?saved.error:'Không xác nhận được kết quả.');
-  $('onlineResultNote').textContent=isDev?'Đã ghi nhận kết quả trực tuyến trong hệ thống DEV; không ảnh hưởng bảng xếp hạng chính thức.':'Đã ghi nhận kết quả thi chính thức trên máy chủ.';
-  const board=await kmmLoadLeaderboard(isDev?'dev':'official');
-  if(!board||!board.ok)throw new Error('Không tải được bảng xếp hạng.');
-  $('onlineRanking').innerHTML=kmmLeaderboardHtml(board,isDev?'dev':'official');
- }catch(err){
-  $('onlineResultNote').textContent='Chưa xác nhận được việc lưu kết quả: '+(err.message||'Lỗi kết nối')+'. Vui lòng chụp lại màn hình này và báo Ban tổ chức; không đóng trang nếu cần đối soát.';
- }
+function kmmResultDetails(points){
+ if(points<=250)return {tier:'CÚP SẮT',cup:'Cup_Sat',message:'Đừng buồn nhé! Mỗi lần thử sức là một lần học hỏi. Hãy tiếp tục rèn luyện, bạn sẽ làm tốt hơn ở lần sau!'};
+ if(points<=500)return {tier:'CÚP ĐỒNG',cup:'Cup_Dong',message:'Chúc mừng bạn! Bạn đã vượt qua thử thách đầu tiên. Hãy tiếp tục khám phá và nâng cao kỹ năng an toàn số nhé!'};
+ if(points<=750)return {tier:'CÚP BẠC',cup:'Cup_Bac',message:'Tuyệt vời! Bạn đã có kiến thức và kỹ năng an toàn số đáng khen. Hãy tự tin lan tỏa những điều tích cực đến bạn bè!'};
+ if(points<=999)return {tier:'CÚP VÀNG',cup:'Cup_Vang',message:'Xuất sắc! Bạn đã thể hiện bản lĩnh của một người sử dụng Internet thông minh, trách nhiệm và an toàn. Hãy trở thành tấm gương cho cộng đồng số!'};
+ return {tier:'CÚP KIM CƯƠNG',cup:'Cup_KimCuong',message:'Đỉnh cao! Bạn chính là Đại sứ An toàn số học đường! Hãy luôn tỉnh táo, tử tế và sẵn sàng đồng hành cùng mọi người trên không gian mạng. Không một mình!'};
 }
-
+function kmmRenderResultScreen(result,pending){
+ const info=kmmResultDetails(Number(result.score)||0);
+ $('introPanel').classList.toggle('results-panel',!!result.isCompetitive);
+ let note=result.isCompetitive?(pending?'Kết quả đang chờ gửi lên máy chủ...':(result.isDev?'Đã ghi nhận kết quả trực tuyến trong hệ thống DEV; không ảnh hưởng bảng xếp hạng chính thức.':'Đã ghi nhận kết quả thi chính thức trên máy chủ.')):'Chế độ chơi tự do: kết quả không được lưu và không tham gia bảng xếp hạng.';
+ $('introPanel').innerHTML=`<h1>${info.tier}</h1><img class="resultcup" src="${AS[info.cup]}"/><div class="stats"><span>ĐIỂM: ${Number(result.score)||0}</span><span>ĐÚNG: ${Number(result.completed)||0}</span></div><p>${info.message}</p><p>Nickname: <b>${esc(result.playerName||'')}</b> · Thời gian: ${Number(result.duration)||0}s</p><p class="entry-note" id="onlineResultNote">${note}</p><div id="onlineRanking"></div><p><button class="btn" id="againBtn">CHƠI LẠI</button></p>`;
+ $('againBtn').onclick=()=>{
+  if(kmmPendingResult){$('onlineResultNote').textContent='Kết quả chưa đồng bộ; vui lòng kết nối Internet để hoàn tất gửi kết quả trước khi chơi lượt mới.';return;}
+  kmmClearStoredState();code='';isDev=false;isCompetitive=false;serverVerified=false;showCodeStep();$('overlay').style.display='flex';state='intro';
+ };
+}
+async function kmmRetryPendingUpload(){
+ if(!kmmPendingResult||kmmUploadBusy)return;
+ if(!navigator.onLine){const note=$('onlineResultNote');if(note)note.textContent='Chưa có kết nối Internet. Kết quả đang được giữ trên thiết bị và sẽ gửi khi có mạng.';return;}
+ kmmUploadBusy=true;
+ const result=kmmPendingResult;
+ try{
+  const saved=await kmmSubmitResult(result);
+  if(!saved||!saved.ok)throw new Error(saved&&saved.error?saved.error:'Không xác nhận được kết quả.');
+  kmmPendingResult=null;kmmClearStoredState();
+  const note=$('onlineResultNote');
+  if(note)note.textContent=result.isDev?'Đã ghi nhận kết quả trực tuyến trong hệ thống DEV; không ảnh hưởng bảng xếp hạng chính thức.':'Đã ghi nhận kết quả thi chính thức trên máy chủ.';
+  try{
+   const board=await kmmLoadLeaderboard(result.isDev?'dev':'official');
+   if(board&&board.ok)$('onlineRanking').innerHTML=kmmLeaderboardHtml(board,result.isDev?'dev':'official');
+  }catch(e){/* the result is already safely confirmed; leaderboard can be refreshed later */}
+ }catch(err){
+  const note=$('onlineResultNote');
+  if(note)note.textContent='Chưa xác nhận được việc gửi kết quả: '+(err.message||'Lỗi kết nối')+'. Kết quả vẫn được giữ trên thiết bị; game sẽ tự gửi lại khi có Internet.';
+ }finally{kmmUploadBusy=false;}
+}
+async function finish(){
+ if(state==='finished')return;
+ state='finished';$('question').style.display='none';$('pauseBtn').style.display='none';$('overlay').style.display='flex';
+ const duration=Math.round((performance.now()-sessionStart)/1000);
+ const result={requestId:kmmRequestId(),code,playerName,school,className,score,completed,duration,isDev,isCompetitive,gameVersion:'2.2.15-offline-resume'};
+ kmmRenderResultScreen(result,!!isCompetitive);
+ if(!isCompetitive){kmmClearStoredState();return;}
+ kmmPendingResult=result;
+ kmmWriteStoredState({version:1,status:'result_pending',savedAt:Date.now(),meta:kmmParticipantMeta(),result});
+ await kmmRetryPendingUpload();
+}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 function draw(){drawBg();actx.clearRect(0,0,W,H);if(enemy)drawEnemy();drawPlayer();}
-function loop(now){if(state!=='playing')return;let dt=Math.min((now-last)/1000,.04);last=now;if(!paused)update(dt);draw();hud();requestAnimationFrame(loop);}
-function togglePause(){if(state!=='playing'||phase!=='gap')return;paused=!paused;$('pauseBtn').textContent=paused?'▶ TIẾP TỤC':'Ⅱ TẠM DỪNG';if(paused){bgm.pause();}else{last=performance.now();startBgm();}}
+function loop(now){if(state!=='playing')return;let dt=Math.min((now-last)/1000,.04);last=now;if(!paused)update(dt);draw();hud();kmmSaveGame(false);requestAnimationFrame(loop);}
+function togglePause(){if(state!=='playing'||phase!=='gap')return;paused=!paused;$('pauseBtn').textContent=paused?'▶ TIẾP TỤC':'Ⅱ TẠM DỪNG';if(paused){bgm.pause();}else{last=performance.now();startBgm();}kmmSaveGame(true);}
 $('pauseBtn').onclick=togglePause;window.addEventListener('keydown',e=>{const el=e.target;const typing=el&&(el.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));if(typing)return;if(e.code==='Space'){e.preventDefault();togglePause();}});
+// Lưu trạng thái trước khi trang bị ẩn/đóng; tự gửi lại kết quả khi Internet quay lại.
+window.addEventListener('pagehide',()=>{if(state==='playing')kmmSaveGame(true);});
+window.addEventListener('beforeunload',()=>{if(state==='playing')kmmSaveGame(true);});
+window.addEventListener('online',()=>{if(kmmPendingResult)kmmRetryPendingUpload();});
 // opening preview background and player while intro panel is visible
 function splash(){drawBg();actx.clearRect(0,0,W,H);let im=img.playerIdle0;if(im?.complete)actx.drawImage(im,180,GROUND-im.naturalHeight*SCALE,im.naturalWidth*SCALE,im.naturalHeight*SCALE);}
 Promise.all(Object.values(img).map(im=>new Promise(r=>{if(im.complete)r();else{im.onload=r;im.onerror=r;}}))).then(splash);
